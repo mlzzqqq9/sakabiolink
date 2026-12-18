@@ -1,0 +1,51 @@
+# SAKA Intern
+
+## Jalankan preview
+Buka `index.html` di browser (atau `SAKA_Intern_Preview.html` jika memakai file tunggal yang disediakan terpisah). HTML, CSS, JavaScript vanilla dan Bootstrap 5.3.3 via CDN. CSS lokal tetap menampilkan desain dasar saat CDN tidak tersedia. Untuk GPS/kamera, pakai HTTPS atau localhost dan izinkan akses perangkat.
+
+Mode DEMO memakai data fiktif dan localStorage browser, bukan database online. Jangan masukkan data asli siswa. Gunakan menu kiri **Ganti ke admin** atau **Simulasi siswa baru** untuk mencoba registrasi dan verifikasi. Foto demo tidak disimpan sebagai file. Reset demo dengan menghapus localStorage `saka-intern-demo-v1`. Demo memperbolehkan uji absen pulang sebelum jam 16.00.
+
+## Aturan dashboard
+- Aktif = status Aktif + registrasi Disetujui + tanggal mulai <= tanggal WIB hari ini <= tanggal selesai. Semester untuk filter data siswa; peserta lintas semester yang masih berada dalam rentang tetap dihitung aktif.
+- Sudah absen = siswa aktif yang memiliki satu catatan status pada tanggal WIB saat ini (MASUK, WFH, SAKIT, IZIN). Belum absen = total aktif dikurangi sudah absen. Terlambat adalah subset MASUK/WFH berdasarkan jadwal dan toleransi, bukan tambahan total.
+- Di Data Absen, pilih **Lihat detail** untuk membuka informasi catatan. Tombol **Pulangkan** hanya muncul untuk absensi MASUK/WFH hari ini yang belum dipulangkan; setelah laporan dan waktu pulang tersimpan, tombol disembunyikan.
+- Setelah absen masuk, kembali ke dashboard. Jika absen pulang dimulai dari Data Absen, kembali ke daftar tersebut setelah tersimpan; jika dimulai dari dashboard, kembali ke dashboard. Absen pulang live tersedia sesuai jam pulang jadwal (default 16.00), dan laporan dirangkai dari TUGAS_HARIAN plus catatan siswa, bukan klaim hasil AI.
+- Riwayat data dan pencarian pribadi dibatasi; admin dapat memverifikasi siswa dan ekspor baris terpilih. Dashboard tim menampilkan nama/status kehadiran sesama siswa aktif. Jika kebijakan privasi sekolah mengharuskan agregat saja, ubah getState dan dashboard sebelum dipakai.
+
+## Koneksi Google Sheets (belum dideploy atau diuji live)
+1. Upload `SAKA_Intern_Database.xlsx` ke Drive lalu buka dengan Google Sheets dan simpan sebagai Google Sheets. Pertahankan nama tab dan header. Atur locale Indonesia dan timezone Asia/Jakarta. Pastikan JADWAL berisi jadwal yang benar dan nilai status registrasi/magang yang sesuai. Data siswa/absensi lama belum ada di template; migrasikan dari sumber AppSheet secara terpisah, pertahankan ID asli dan periksa duplikat.
+2. Buat folder foto Drive privat. Jangan jadikan folder foto atau spreadsheet publik. Batasi izin hanya admin berwenang. Siapkan kebijakan retensi dan persetujuan penggunaan data siswa, foto, serta koordinat; data sensitif seperti agama opsional jika tidak diperlukan.
+3. Buat project Google Apps Script. Salin `apps-script/Code.gs` ke Code.gs, `apps-script/Index.html` ke file HTML bernama Index, dan opsional salin manifest `appsscript.json`. Atur timezone project ke Asia/Jakarta.
+4. Project Settings > Script Properties: `SPREADSHEET_ID` = ID spreadsheet native; `PRIVATE_PHOTO_FOLDER_ID` = ID folder foto privat; `ADMIN_EMAILS` = daftar email admin, dipisahkan koma.
+5. Deploy sebagai web app pada domain Google Workspace yang sama, jalankan dengan identitas pemilik, batasi akses ke pengguna domain. Uji `Session.getActiveUser().getEmail()` dengan akun siswa dan admin. Pada konfigurasi yang tidak mengekspos email (terutama akun Gmail pribadi/lintas domain), aplikasi menolak akses; **jangan** menggantinya dengan email yang diketik atau membuat database publik. Untuk akun pribadi lintas domain gunakan backend OAuth/Google Identity yang memverifikasi token dan role di server; belum disediakan. Jangan gunakan deployment ini untuk produksi sebelum pengujian autentikasi, izin, dan penulisan live selesai.
+6. Uji registrasi, approval, satu absensi per hari, keterlambatan, foto, GPS, laporan, hak akses, dan kegagalan jaringan menggunakan data tes. Backend memakai waktu server, lock, validasi status, dan foto privat. GPS dilaporkan perangkat dan bukan bukti lokasi yang tidak bisa dipalsukan. Jika GPS ditolak, catat status tidak tersedia, bukan koordinat palsu. Browser embedding Apps Script dapat membatasi GPS; cek pada perangkat sebenarnya.
+7. Integrasi Share Keyword, Admin Keyword, Brief SEO dan Social Media Control: link asli dipertahankan. Buat pemetaan ID siswa/email, tanggal, ID record sumber, tugas, target, hasil, status, URL bukti; sinkronkan ke TUGAS_HARIAN. Pemetaan otomatis lintas file belum dibuat; form kegiatan tambahan sudah bisa digunakan. Jangan memberikan akses langsung ke spreadsheet berisi akun/password kepada siswa.
+8. Deploy/custom domain `sakabiolink.web.id` belum dilakukan. Untuk domain sendiri gunakan hosting dan backend autentikasi yang sesuai; jangan sekadar menerbitkan frontend dengan data sensitif tanpa kontrol backend.
+
+## Isi paket
+- `index.html`, `style.css`, `app.js`: source web.
+- `apps-script/`: versi HTML satu file dan backend Apps Script.
+- `SAKA_Intern_Database.xlsx`: template database 12 tab dari versi sebelumnya.
+
+## Pengujian
+JavaScript frontend dan backend lulus pemeriksaan sintaks Node. Alur demo dashboard 10 aktif / 7 sudah absen / 3 belum / 2 terlambat, filter belum absen, upload foto uji, check-in (8/10), popup laporan, checkout, riwayat laporan, filter admin, dan form registrasi diuji dengan Chromium menggunakan HTML inline tanpa CDN karena pembatasan akses jaringan/browser. Integrasi live Google belum diuji. Fitur koreksi/edit absensi admin, impor histori AppSheet, sinkronisasi tugas lintas spreadsheet, foto/GPS pulang, dan audit log rinci masih perlu implementasi/pengujian. Tidak ada perubahan pada aplikasi lama atau data asli.
+
+## Kamera utama untuk absensi
+Tombol Buka Kamera meminta akses kamera depan lewat getUserMedia pada HTTPS/localhost, kemudian siswa menekan Ambil Foto, melihat preview, dan dapat mengulang. Pilih dari Galeri tetap tersedia sebagai cadangan; browser/perangkat dapat membatasi kamera langsung atau mengabaikan hint capture pada input kamera bawaan. File registrasi tetap tidak berubah. Kamera dihentikan setelah pengambilan, penutupan, atau perpindahan halaman. Uji kamera nyata, izin browser, dan kebijakan iframe Apps Script sebelum produksi. Foto galeri tidak membuktikan kehadiran langsung.
+
+## V3 — Workspace per divisi
+
+- Share Keyword dihapus dari menu web. Admin Keyword tetap khusus admin. Brief Website tampil di aplikasi, menggunakan delapan tab sumber yang sudah ada. **Tidak melakukan embed atau membagikan spreadsheet asli kepada siswa.** Backend `getBriefRows` memverifikasi email, peran, status aktif, divisi, serta penugasan baris sebelum mengirim data. Sumber Brief SEO lama dibaca saja. Admin menetapkan pengelola dan deadline melalui tombol Tugaskan; siswa mencatat progres dan URL bukti. Progres masuk TUGAS_HARIAN; status/URL pada spreadsheet sumber belum ditulis balik. Kunci baris memakai website dan slug (fallback judul + keyword); apabila slug diubah, admin perlu menugaskan ulang. Duplikat kunci tidak ditampilkan untuk menghindari penugasan ambigu. Jangan bagikan akses langsung file sumber ke siswa jika ingin pembatasan baris efektif; tinjau akses lama secara terpisah.
+- Kalender Konten memiliki grid, input tanggal, akun, keyword, topik, produk, funnel, referensi, script, status, Drive dan URL tayang. Referensi yang pernah dipakai di tahap Take video, Editing, Siap publish atau Terbit tampil pada riwayat tim. Duplikat tautan ditolak (sejumlah parameter pelacakan dinormalisasi). Kalender baru disimpan di database pusat; kalender SAKA Social Media Control lama belum disinkronkan karena header tidak dapat diverifikasi. Admin membaca semua, siswa input/edit miliknya.
+- Backup & Foto Siap: foto hingga 5 file (maks 5 MB/file) atau link folder Drive + jumlah. Upload langsung melalui backend masuk folder tanggal/jenis kegiatan. Folder harus privat/diatur aksesnya oleh admin; aplikasi tidak membuat link publik. Preview lokal tidak mengunggah file.
+- Produksi: project bebas, jenis produk, checklist kegiatan, keterangan, jumlah, satuan dan link bukti. Creasing tersedia untuk Hardbox, Softbox, Paperbag dan Cover. Admin melihat semua; siswa Produksi mencatat hasilnya sendiri.
+- Semua aktivitas yang disimpan melalui modul siswa dicatat juga di TUGAS_HARIAN (berstatus Dilaporkan siswa, bukan otomatis diverifikasi). Popup absen pulang menyusun laporan berdasarkan catatan aktual; penyusunan berbasis template, bukan panggilan AI eksternal. Simpan peristiwa hanya saat ada aktivitas yang benar-benar dikerjakan agar laporan tidak berulang.
+
+### Setup tambahan (setelah konfigurasi awal yang dijelaskan di atas)
+1. Pertahankan database XLSX sebelumnya dalam paket; impor ke Google Sheets bila belum dilakukan. Setelah SPREADSHEET_ID diatur, jalankan fungsi `setupWorkspaceV3_` sekali dari editor Apps Script sebagai pemilik. Fungsi membuat 4 tab baru jika belum tersedia: BRIEF_ASSIGNMENTS, KALENDER_KONTEN, FOTO_KONTEN, KEGIATAN_PRODUKSI. Tidak menimpa tab lama.
+2. Opsional: set `BRIEF_SPREADSHEET_ID` jika file Brief Website dipindah. Default adalah ID Brief SEO 8 Website Saka yang telah ditentukan. Pemilik backend perlu akses baca ke file tersebut. **Tidak memberikan akses spreadsheet langsung ke pengguna siswa.**
+3. Set `CONTENT_PHOTO_FOLDER_ID` pada Script Properties ke folder Drive yang aksesnya sudah dibatasi. File foto absensi tetap menggunakan folder foto sebelumnya.
+4. Gunakan `apps-script/Index.html` (sudah berisi seluruh CSS dan JS) serta `Code.gs`, lalu deploy versi baru. Deployment tetap membutuhkan identitas email server yang terverifikasi; untuk akun Gmail luar domain, autentikasi perlu disesuaikan dan diuji sebelum penggunaan produksi.
+5. Di preview demo, pilih menu `Pilih demo divisi` untuk mencoba Marketing, Konten dan Produksi. Data demo disimpan lokal. Admin contoh bisa menugaskan brief yang tersedia. Preview tidak berhubungan dengan database live.
+
+Batas verifikasi: source asli dan skema tab telah dicek sebagian; pemetaan kalender lama, autentikasi live, akses Drive, dan penulisan Google Sheets belum diuji. Jangan deploy untuk pengguna nyata sebelum pengujian hak akses dan validasi data. Tidak ada perubahan pada file Google Sheets lama dari pengerjaan ini.

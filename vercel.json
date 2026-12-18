@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/((?!admin\\.html|style\\.css|app\\.js|workspace\\.js|backup_data_siswa\\.csv|SAKA_Intern_Database\\.xlsx|apps-script/).*)", "destination": "/index.html" }
+  ]
+}

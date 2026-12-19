@@ -1,16 +1,16 @@
 // Deploy as web app only for authorized Google Workspace users. Fail closed if identity unavailable.
 const TZ='Asia/Jakarta', DEFAULT_SPREADSHEET_ID='1hMiifRZ699j-4fE2D7o0pe7IxB0GiBNurWbvjviOBKA', STUDENT_SOURCE_ID='1evezYjN9K1oBYW_fk4DgvygZqdYMTYOnUHYq9ExvDFE';
 let _reqCtx=null;
-function doPost(e){_db=null;_sched=null;try{let req=JSON.parse(e?.postData?.contents||'{}');_reqCtx={studentId:String(req.studentId||req.payload?.studentId||''),admin:!!req.admin};const fns={getState,saveCheckin,saveCheckout,registerStudent,approveStudent,saveTask,getBriefRows,assignBrief,saveBriefResult,saveCalendar,saveMedia,saveProduction};let fn=fns[req.action];if(!fn)throw Error('Aksi tidak dikenal: '+req.action);let out=fn(req.payload||{});return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON)}catch(err){return ContentService.createTextOutput(JSON.stringify({error:err.message||String(err)})).setMimeType(ContentService.MimeType.JSON)}finally{_reqCtx=null}}
+function doPost(e){_db=null;_sched=null;_tables={};try{let req=JSON.parse(e?.postData?.contents||'{}');_reqCtx={studentId:String(req.studentId||req.payload?.studentId||''),admin:!!req.admin};const fns={getState,saveCheckin,saveCheckout,registerStudent,approveStudent,saveTask,getBriefRows,assignBrief,saveBriefResult,saveCalendar,saveMedia,saveProduction};let fn=fns[req.action];if(!fn)throw Error('Aksi tidak dikenal: '+req.action);let out=fn(req.payload||{});return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON)}catch(err){return ContentService.createTextOutput(JSON.stringify({error:err.message||String(err)})).setMimeType(ContentService.MimeType.JSON)}finally{_reqCtx=null}}
 function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('SAKA Intern').addMetaTag('viewport','width=device-width, initial-scale=1');}
 function props_(){return PropertiesService.getScriptProperties();}
-let _db=null,_sched=null;
+let _db=null,_sched=null,_tables={};
 function db_(){if(_db)return _db;const id=props_().getProperty('SPREADSHEET_ID')||DEFAULT_SPREADSHEET_ID;return _db=SpreadsheetApp.openById(id);}
 function fmt_(d,f){return Utilities.formatDate(d,TZ,f)}
 function today_(){return fmt_(new Date(),'yyyy-MM-dd')}
 function date_(v){if(v instanceof Date)return fmt_(v,'yyyy-MM-dd');return String(v||'').slice(0,10)}
 function time_(v){if(v instanceof Date)return fmt_(v,'HH:mm:ss');if(typeof v==='number')return [Math.floor(v*24),Math.floor(v*1440)%60,Math.round(v*86400)%60].map(n=>String(n).padStart(2,'0')).join(':');return String(v||'')}
-function table_(name){let sheet=db_().getSheetByName(name);if(!sheet)throw Error('Sheet tidak ditemukan: '+name);let rows=sheet.getDataRange().getValues(),keys=rows.shift().map(String);return {sheet,keys,rows:rows.map((r,i)=>({row:i+2,...Object.fromEntries(keys.map((k,j)=>[k,r[j]]))})).filter(r=>String(r[keys[0]]||'').trim())}}
+function table_(name){if(_tables[name])return _tables[name];let sheet=db_().getSheetByName(name);if(!sheet)throw Error('Sheet tidak ditemukan: '+name);let rows=sheet.getDataRange().getValues(),keys=rows.shift().map(String);return _tables[name]={sheet,keys,rows:rows.map((r,i)=>({row:i+2,...Object.fromEntries(keys.map((k,j)=>[k,r[j]]))})).filter(r=>String(r[keys[0]]||'').trim())}}
 function clean_(v){return typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v}
 function put_(t,values,row){let arr=t.keys.map(k=>clean_(values[k]??''));if(!row){let used=t.rows.map(r=>r.row);row=(used.length?Math.max(...used):1)+1}t.sheet.getRange(row,1,1,arr.length).setValues([arr]);return row}
 function patch_(t,r,values){Object.entries(values).forEach(([k,v])=>{let j=t.keys.indexOf(k);if(j<0)throw Error('Kolom tidak ditemukan: '+k);t.sheet.getRange(r.row,j+1).setValue(clean_(v))})}

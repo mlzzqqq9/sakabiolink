@@ -1,6 +1,20 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "sakabiolink.vercel.app" }],
+      "destination": "https://sakabiolink.web.id/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.sakabiolink.web.id" }],
+      "destination": "https://sakabiolink.web.id/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/((?!admin\\.html|style\\.css|app\\.js|workspace\\.js|backup_data_siswa\\.csv|SAKA_Intern_Database\\.xlsx|apps-script/).*)", "destination": "/index.html" }
+    { "source": "/((?!admin\\.html|style\\.css|app\\.js|workspace\\.js|backup_data_siswa\\.csv|SAKA_Intern_Database\\.xlsx|robots\\.txt|apps-script/).*)", "destination": "/index.html" }
   ]
 }
